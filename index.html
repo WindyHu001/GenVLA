@@ -224,8 +224,8 @@ h3{letter-spacing:-.02em}
 .c-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
 .c-top b{font-size:.9rem}
 .c-top span{font:500 .72rem var(--font-mono);color:var(--ink-3)}
-.c-grid{display:grid;grid-template-columns:112px repeat(6,minmax(0,1fr));column-gap:12px;align-items:center}
-.c-stage{font:500 .68rem/1.15 var(--font-mono);color:var(--ink-3);text-align:center;padding:7px 2px;border-radius:9px;border:0;background:transparent;cursor:pointer;min-height:40px}
+.c-grid{display:grid;grid-template-columns:96px repeat(6,minmax(0,1fr));column-gap:12px;align-items:center}
+.c-stage{justify-self:center;min-width:100%;font:500 .68rem/1.15 var(--font-mono);color:var(--ink-3);text-align:center;padding:7px 3px;border-radius:9px;border:0;background:transparent;cursor:pointer;min-height:40px}   /* centred on its column; a long name widens the box evenly instead of spilling right */
 .c-stage b{display:block;font-weight:600;color:var(--ink-2)}
 .c-stage[aria-pressed="true"]{background:var(--pink-wash);color:var(--ink)}
 .c-stage[aria-pressed="true"] b{color:var(--pink-text)}
@@ -233,12 +233,13 @@ h3{letter-spacing:-.02em}
 .c-name small{display:block;font-weight:400;color:var(--ink-3);font-size:.72rem;margin-top:3px}
 .c-rowline{grid-column:1/-1;height:1px;background:var(--line)}
 .c-cell{position:relative;display:grid;place-items:center;padding:10px 0}
-.c-cell[data-sep]::before{content:attr(data-sep);position:absolute;left:-10px;top:50%;transform:translate(-50%,-50%);font:500 .8rem var(--font-mono);color:var(--ink-3)}
-.c-tile{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;width:100%;max-width:46px;aspect-ratio:1;padding:3px;border-radius:7px;border:1px solid var(--line);background:var(--surface);transition:transform .25s ease}
+.c-cell[data-sep]::before{content:attr(data-sep);position:absolute;left:-6px;top:50%;transform:translate(-50%,-50%);font:500 .8rem var(--font-mono);color:var(--ink-3)}
+.c-tile{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;width:calc(100% - 12px);max-width:46px;aspect-ratio:1;padding:3px;border-radius:7px;border:1px solid var(--line);background:var(--surface);transition:transform .25s ease}
 .c-tile i{border-radius:1.5px;background:var(--c);opacity:var(--o)}
 .c-cell.on .c-tile{outline:2px solid var(--pink);outline-offset:2px;transform:scale(1.06)}
 .c-cap{font-size:.78rem;color:var(--ink-3);margin:10px 0 0;line-height:1.45}
-@media (max-width:520px){.c-grid{grid-template-columns:76px repeat(6,minmax(0,1fr));column-gap:5px}.c-name{font-size:.76rem}.c-cell[data-sep]::before{display:none}.c-name small{display:none}.c-sn{display:none}.c-stage{min-height:30px}.c-stage b{font-size:.78rem}}
+.c-grid.tight .c-sn{display:none}.c-grid.tight .c-stage{min-height:30px}.c-grid.tight .c-stage b{font-size:.78rem}   /* set by script when neighbouring stage names would run together */
+@media (max-width:520px){.c-grid{grid-template-columns:76px repeat(6,minmax(0,1fr));column-gap:5px}.c-name{font-size:.76rem}.c-cell[data-sep]::before{display:none}.c-tile{width:100%}.c-name small{display:none}.c-sn{display:none}.c-stage{min-height:30px}.c-stage b{font-size:.78rem}}
 .abstract{display:grid;grid-template-columns:160px minmax(0,1fr);gap:24px;margin-top:64px;padding-top:28px;border-top:1px solid var(--line)}
 .abstract h3{margin:0;font-size:1rem}
 .abstract p{margin:0;color:var(--ink-2);max-width:78ch;font-size:1rem}
@@ -1064,6 +1065,18 @@ function seekable(tl, getVideo, getTrial) {
       c.append(tile); g.append(c); (cells[i] = cells[i] || []).push(c);
     });
   });
+  // Large text or a narrow card: show the stage numbers only (as on phones) rather than names that touch.
+  const names = heads.map(h => h.querySelector('.c-sn'));
+  const fitNames = () => {
+    g.classList.remove('tight');
+    if (getComputedStyle(names[0]).display === 'none') return;
+    const r = document.createRange();
+    const box = names.map(n => { r.selectNodeContents(n); return r.getBoundingClientRect(); });
+    g.classList.toggle('tight', box.some((b, i) => i > 0 && b.left - box[i - 1].right < 8));
+  };
+  fitNames();
+  if (document.fonts) document.fonts.ready.then(fitNames);
+  if ('ResizeObserver' in window) new ResizeObserver(fitNames).observe($('#concept .c-top'));
   let cur = 0, timer = 0, pausedUntil = 0;
   const lbl = $('#cStageLbl');
   function set(i) { cur = i; if (lbl) lbl.textContent = `Stage ${i + 1} · ${stages[i]}`; heads.forEach((h, j) => h.setAttribute('aria-pressed', String(j === i))); cells.forEach((col, j) => col.forEach(c => c.classList.toggle('on', j === i))); }
